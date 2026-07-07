@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Master Resumes</h1>
+
+<div class="form-card wide">
+    <h2>Add Resume</h2>
+    <form action="/resume" method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="resume_file">Upload Resume(s) (PDF, DOCX, or LaTeX .tex)</label>
+            <input type="file" id="resume_file" name="resume_files" accept=".pdf,.docx,.tex" multiple>
+        </div>
+        <button type="submit">💾 Save</button>
+    </form>
+</div>
+
+<table>
+    <tr>
+        <th>Resume</th>
+        <th>Actions</th>
+    </tr>
+    {% for resume in resumes %}
+    <tr>
+        <td>{{ resume.name }}</td>
+        <td>
+            <div class="actions">
+                <a href="/resume/{{ resume.id }}/file" class="btn btn-secondary">📄 View Original</a>
+                <form action="/resume/{{ resume.id }}/delete" method="post">
+                    <button type="submit" class="btn btn-danger">🗑️ Delete</button>
+                </form>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

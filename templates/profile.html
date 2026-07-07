@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{% if profile %}Edit Profile{% else %}Create Profile{% endif %}</h1>
+
+<div class="form-card">
+    <form action="/profile/edit" method="post">
+        <div class="form-group">
+            <label for="first_name">First Name</label>
+            <input type="text" id="first_name" name="first_name" value="{{ profile.first_name or '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="middle_name">Middle Name</label>
+            <input type="text" id="middle_name" name="middle_name" value="{{ profile.middle_name or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="last_name">Last Name</label>
+            <input type="text" id="last_name" name="last_name" value="{{ profile.last_name or '' }}" required>
+        </div>
+        <div class="form-group">
+            <label for="date_of_birth">Date of Birth</label>
+            <input type="date" id="date_of_birth" name="date_of_birth" value="{{ profile.date_of_birth or '' }}">
+        </div>
+        <div class="form-group">
+            <label for="phone_number">Contact Number</label>
+            <input type="tel" id="phone_number" name="phone_number" value="{{ profile.phone_number or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ profile.email or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="timezone">Timezone</label>
+            <select id="timezone" name="timezone">
+                {% for tz in timezones %}
+                <option value="{{ tz }}" {% if tz == selected_tz %}selected{% endif %}>{{ tz }}</option>
+                {% endfor %}
+            </select>
+            <small style="color: var(--muted-color);">Used for "Add to Calendar" event times.</small>
+        </div>
+        <button type="submit">💾 Save Profile</button>
+    </form>
+</div>
+{% endblock %}

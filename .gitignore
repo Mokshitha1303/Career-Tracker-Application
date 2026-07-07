@@ -1,0 +1,22 @@
+# Secrets — NEVER commit these
+.env
+
+# Personal notes — keep local only
+ARCHITECTURE.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local scratch
+*.log
+*.tmp

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Job Applications</h1>
+<a href="/applications/export" class="btn btn-primary" style="margin-bottom: 1rem;">⬇️ Export CSV</a>
+
+<table>
+    <tr>
+        <th>Company</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Date Applied</th>
+        <th>Days Since Applied</th>
+        <th>Link</th>
+        <th>Contact</th>
+        <th>Actions</th>
+    </tr>
+    {% for app in applications %}
+    <tr>
+        <td>{{ app.company }}</td>
+        <td>{{ app.role }}</td>
+        <td>
+            <form action="/applications/{{ app.id }}/status" method="post">
+                <select name="status" onchange="this.form.submit()">
+                    <option value="Applied" {% if app.status == "Applied" %}selected{% endif %}>Applied</option>
+                    <option value="Interview" {% if app.status == "Interview" %}selected{% endif %}>Interview</option>
+                </select>
+            </form>
+        </td>
+        <td>{{ app.date_applied }}</td>
+        <td class="{% if (today - app.date_applied).days >= 14 %}follow-up{% endif %}">
+    {{ (today - app.date_applied).days }}
+</td>
+
+        <td><a href="{{ app.link }}">🔗 View</a></td>
+        <td>
+            {% if app.contact_name %}{{ app.contact_name }}<br>{% endif %}
+            {% if app.contact_email %}<a href="mailto:{{ app.contact_email }}">📧 {{ app.contact_email }}</a><br>{% endif %}
+            {% if app.contact_linkedin %}<a href="{{ app.contact_linkedin }}" target="_blank">🔗 LinkedIn</a>{% endif %}
+        </td>
+        <td>
+            <div class="actions">
+                <a href="/applications/{{ app.id }}/edit" class="btn btn-secondary">✏️ Edit</a>
+                <form action="/applications/{{ app.id }}/delete" method="post">
+                    <button type="submit" class="btn btn-danger">🗑️ Delete</button>
+                </form>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

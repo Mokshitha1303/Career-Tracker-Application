@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ page_title }}</h1>
+
+<div class="form-card wide">
+    {% if fetch_warning %}
+    <p class="alert alert-warning">{{ fetch_warning }}</p>
+    {% endif %}
+    {% if error %}
+    <p class="alert alert-error">{{ error }}</p>
+    {% endif %}
+    <form action="{{ form_action }}" method="post">
+        <div class="form-group">
+            <label for="resume_id">Resume</label>
+            <select id="resume_id" name="resume_id">
+                {% for resume in resumes %}
+                <option value="{{ resume.id }}" {% if resume.id == selected_resume_id %}selected{% endif %}>{{ resume.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="job_description">Job Description</label>
+            <textarea id="job_description" name="job_description" rows="12" placeholder="Paste the job description here...">{{ job_description or '' }}</textarea>
+        </div>
+        <button type="submit">✨ Analyze</button>
+    </form>
+</div>
+
+{% if result %}
+<div class="tailor-columns">
+
+    <!-- LEFT: Score + Keywords + Suggestions -->
+    <div class="tailor-left">
+        <div class="fit-score-badge">
+            <div class="score-number">{{ result.score }}<span style="font-size:1.5rem; color: var(--muted-color)">/100</span></div>
+            <div class="score-label">Fit Score</div>
+        </div>
+
+        <h3 style="margin-top: 0;">Missing Keywords</h3>
+        <div class="keyword-list" style="margin-bottom: 1.5rem;">
+            {% for keyword in result.missing_keywords %}
+            <span class="keyword-chip missing">{{ keyword }}</span>
+            {% endfor %}
+        </div>
+
+        <h3>Matched Keywords</h3>
+        <div class="keyword-list" style="margin-bottom: 1.5rem;">
+            {% for keyword in result.matched_keywords %}
+            <span class="keyword-chip matched">{{ keyword }}</span>
+            {% endfor %}
+        </div>
+
+        <h3>Suggestions</h3>
+        {% for suggestion in result.suggestions %}
+        <div class="suggestion-card">
+            <div class="s-issue">{{ suggestion.issue }}</div>
+            <div class="s-fix">{{ suggestion.fix }}</div>
+            <button
+                class="apply-btn"
+                data-issue="{{ suggestion.issue }}"
+                data-fix="{{ suggestion.fix }}"
+                onclick="applySuggestion(this)">
+                ✅ Apply
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- RIGHT: Editable resume -->
+    <div class="tailor-right">
+        <div class="panel-header">
+            <h3 style="margin: 0;">Your Resume{% if is_latex %} <span class="badge">LaTeX</span>{% endif %}</h3>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" onclick="downloadPdf({{ selected_resume_id }})">📄 Download as PDF</button>
+                <button class="btn btn-primary" onclick="saveResume({{ selected_resume_id }})">💾 Save as New Resume</button>
+            </div>
+        </div>
+        {% if is_latex %}
+        <textarea id="resume-text">{{ resume_content or '' }}</textarea>
+        {% else %}
+        <div id="resume-text" contenteditable="true">{{ resume_content or '' }}</div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+const IS_LATEX = {% if is_latex %}true{% else %}false{% endif %};
+
+// Read/write the editor regardless of whether it's a textarea (LaTeX) or contenteditable div (plain text).
+function getResumeText() {
+    const el = document.getElementById('resume-text');
+    return IS_LATEX ? el.value : el.innerText;
+}
+function setResumeText(text) {
+    const el = document.getElementById('resume-text');
+    if (IS_LATEX) { el.value = text; } else { el.innerText = text; }
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// Find the common prefix/suffix between old and new text; whatever's left in the middle is the change.
+function diffParts(oldText, newText) {
+    let start = 0;
+    const minLen = Math.min(oldText.length, newText.length);
+    while (start < minLen && oldText[start] === newText[start]) start++;
+
+    let oldEnd = oldText.length;
+    let newEnd = newText.length;
+    while (oldEnd > start && newEnd > start && oldText[oldEnd - 1] === newText[newEnd - 1]) {
+        oldEnd--;
+        newEnd--;
+    }
+
+    return { prefixLen: start, changedEnd: newEnd };
+}
+
+function renderWithHighlight(newText, prefixLen, changedEnd) {
+    const resumeDiv = document.getElementById('resume-text');
+    const prefix = newText.slice(0, prefixLen);
+    const changed = newText.slice(prefixLen, changedEnd);
+    const suffix = newText.slice(changedEnd);
+
+    resumeDiv.innerHTML =
+        escapeHtml(prefix) +
+        (changed ? '<mark class="applied-highlight">' + escapeHtml(changed) + '</mark>' : '') +
+        escapeHtml(suffix);
+
+    if (changed) {
+        setTimeout(() => {
+            const mark = resumeDiv.querySelector('.applied-highlight');
+            if (mark) {
+                mark.classList.add('fade-out');
+                setTimeout(() => {
+                    if (mark.parentNode) {
+                        mark.replaceWith(document.createTextNode(mark.textContent));
+                    }
+                }, 1000);
+            }
+        }, 30000);
+    }
+}
+
+function flashTextarea() {
+    const el = document.getElementById('resume-text');
+    const original = el.style.backgroundColor;
+    el.style.transition = 'background-color 1s ease';
+    el.style.backgroundColor = '#fff3b0';
+    setTimeout(() => { el.style.backgroundColor = original; }, 30000);
+}
+
+async function applySuggestion(btn) {
+    const issue = btn.dataset.issue;
+    const fix = btn.dataset.fix;
+    const oldText = getResumeText();
+    btn.disabled = true;
+    btn.textContent = '⏳ Applying...';
+
+    try {
+        const res = await fetch('/apply-suggestion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                resume_text: oldText,
+                issue: issue,
+                fix: fix,
+                is_latex: IS_LATEX
+            })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            btn.textContent = '❌ ' + (data.error || 'Failed — try again');
+            btn.disabled = false;
+            return;
+        }
+
+        const newText = data.updated_resume;
+        if (IS_LATEX) {
+            // A textarea can't render <mark> highlights, so just swap the text and flash it.
+            setResumeText(newText);
+            flashTextarea();
+        } else {
+            const { prefixLen, changedEnd } = diffParts(oldText, newText);
+            renderWithHighlight(newText, prefixLen, changedEnd);
+        }
+
+        btn.textContent = '✅ Applied';
+        btn.style.borderColor = '#4CAF50';
+        btn.style.color = '#4CAF50';
+    } catch (e) {
+        btn.textContent = '❌ Failed — try again';
+        btn.disabled = false;
+    }
+}
+
+async function downloadPdf(resumeId) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳ Generating...';
+
+    try {
+        let res;
+        if (IS_LATEX) {
+            res = await fetch('/latex/compile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source: getResumeText() })
+            });
+        } else {
+            res = await fetch(`/resume/${resumeId}/export-pdf`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: getResumeText() })
+            });
+        }
+
+        if (!res.ok) {
+            let msg = 'Failed — try again';
+            try { const d = await res.json(); if (d.error) msg = 'LaTeX error — see popup'; alert('LaTeX compile error:\n\n' + (d.error || '')); } catch (e) {}
+            btn.textContent = '❌ ' + msg;
+            btn.disabled = false;
+            return;
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tailored_resume.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+
+        btn.textContent = '📄 Download as PDF';
+        btn.disabled = false;
+    } catch (e) {
+        btn.textContent = '❌ Failed — try again';
+        btn.disabled = false;
+    }
+}
+
+async function saveResume(resumeId) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '⏳ Saving...';
+
+    try {
+        const res = await fetch(`/resume/${resumeId}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: getResumeText(), is_latex: IS_LATEX })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            if (IS_LATEX && data.error) { alert('LaTeX compile error:\n\n' + data.error); }
+            btn.textContent = '❌ ' + (data.error ? 'LaTeX error' : 'Failed — try again');
+            btn.disabled = false;
+            return;
+        }
+        btn.textContent = `✅ Saved as "${data.name}"`;
+        setTimeout(() => { btn.textContent = '💾 Save as New Resume'; btn.disabled = false; }, 3000);
+    } catch (e) {
+        btn.textContent = '❌ Failed — try again';
+        btn.disabled = false;
+    }
+}
+</script>
+{% endif %}
+{% endblock %}

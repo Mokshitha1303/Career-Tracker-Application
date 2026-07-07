@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+jinja2
+python-dotenv
+requests
+beautifulsoup4
+lxml
+cerebras_cloud_sdk
+pdfplumber
+python-docx
+weasyprint
+icalendar
+tzdata
+tzlocal
+# Note: 'tectonic' (LaTeX engine) is installed via: conda install -c conda-forge tectonic

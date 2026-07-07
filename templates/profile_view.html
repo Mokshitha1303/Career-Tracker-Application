@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My Profile</h1>
+
+<div class="form-card">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <div style="font-size: 1.6rem; font-weight: bold;">
+            {{ profile.first_name }}{% if profile.middle_name %} {{ profile.middle_name }}{% endif %} {{ profile.last_name }}
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Date of Birth</label>
+        <p style="margin: 0;">{{ profile.date_of_birth or '—' }}</p>
+    </div>
+    <div class="form-group">
+        <label>Contact Number</label>
+        <p style="margin: 0;">{{ profile.phone_number or '—' }}</p>
+    </div>
+    <div class="form-group">
+        <label>Email</label>
+        <p style="margin: 0;">{{ profile.email or '—' }}</p>
+    </div>
+
+    <a href="/profile/edit" class="btn btn-primary btn-block" style="margin-top: 1.5rem;">✏️ Edit Profile</a>
+</div>
+{% endblock %}

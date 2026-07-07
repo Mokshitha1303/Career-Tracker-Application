@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Edit Application</h1>
+
+<div class="form-card">
+    <h2>{{ application.company }}</h2>
+    <form action="/applications/{{ application.id }}/edit" method="post">
+        <div class="form-group">
+            <label for="company">Company</label>
+            <input type="text" id="company" name="company" value="{{ application.company }}" required>
+        </div>
+        <div class="form-group">
+            <label for="role">Role</label>
+            <input type="text" id="role" name="role" value="{{ application.role }}" required>
+        </div>
+        <div class="form-group">
+            <label for="date_applied">Date Applied</label>
+            <input type="date" id="date_applied" name="date_applied" value="{{ application.date_applied }}" required>
+        </div>
+        <div class="form-group">
+            <label for="link">Link</label>
+            <input type="text" id="link" name="link" value="{{ application.link or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="notes">Notes</label>
+            <input type="text" id="notes" name="notes" value="{{ application.notes or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="contact_name">Contact Name</label>
+            <input type="text" id="contact_name" name="contact_name" value="{{ application.contact_name or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="contact_email">Contact Email</label>
+            <input type="text" id="contact_email" name="contact_email" value="{{ application.contact_email or '' }}" placeholder="Optional">
+        </div>
+        <div class="form-group">
+            <label for="contact_linkedin">Contact LinkedIn</label>
+            <input type="text" id="contact_linkedin" name="contact_linkedin" value="{{ application.contact_linkedin or '' }}" placeholder="Optional">
+        </div>
+        <button type="submit">💾 Save Changes</button>
+    </form>
+</div>
+{% endblock %}

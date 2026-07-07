@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Interviews</h1>
+<table>
+    <tr>
+        <th>Company</th>
+        <th>Role</th>
+        <th>Date Applied</th>
+        <th>Link</th>
+        <th>Status</th>
+        <th>Rounds</th>
+        <th>Actions</th>
+    </tr>
+    {% for app in interviews %}
+    <tr class="{% if app.status == 'Accepted' %}status-accepted{% elif app.status == 'Rejected' %}status-rejected{% endif %}">
+        <td>{{ app.company }}</td>
+        <td>{{ app.role }}</td>
+        <td>{{ app.date_applied }}</td>
+        <td><a href="{{ app.link }}" target="_blank">🔗 View</a></td>
+        <td>
+            <form action="/applications/{{ app.id }}/status" method="post">
+                <select name="status" onchange="this.form.submit()">
+                    <option value="Applied" {% if app.status == "Applied" %}selected{% endif %}>Applied</option>
+                    <option value="Interview" {% if app.status == "Interview" %}selected{% endif %}>Interview</option>
+                    <option value="Accepted" {% if app.status == "Accepted" %}selected{% endif %}>Accepted</option>
+                    <option value="Rejected" {% if app.status == "Rejected" %}selected{% endif %}>Rejected</option>
+                </select>
+            </form>
+        </td>
+        <td>
+            <div class="actions">
+                <a href="/applications/{{ app.id }}/rounds" class="btn btn-secondary">📋 Rounds</a>
+                <form action="/applications/{{ app.id }}/current-round" method="post">
+                    <select name="current_round" onchange="this.form.submit()">
+                        <option value="">—</option>
+                        {% for n in range(1, 21) %}
+                        <option value="{{ n }}" {% if app.current_round == n %}selected{% endif %}>{{ n }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        </td>
+        <td>
+            <div class="actions">
+                <a href="/applications/{{ app.id }}/edit" class="btn btn-secondary">✏️ Edit</a>
+                <form action="/applications/{{ app.id }}/delete" method="post">
+                    <button type="submit" class="btn btn-danger">🗑️ Delete</button>
+                </form>
+            </div>
+        </td>
+
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

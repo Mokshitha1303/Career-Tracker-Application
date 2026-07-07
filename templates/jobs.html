@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Apply for more jobs</h1>
+<form action="/jobs/refresh" method="post" style="margin-bottom: 1rem; text-align: right;">
+    <button type="submit" class="btn btn-primary">🔄 Refresh Jobs</button>
+</form>
+
+{% if query %}
+<p>Showing results for "{{ query }}" - <a href="/jobs">✖️ Clear search</a></p>
+{% endif %}
+<table>
+    <tr>
+        <th>Company</th>
+        <th>Role</th>
+        <th>Location</th>
+        <th>Posted</th>
+        <th>Link</th>
+        <th>Tailor Resume</th>
+        <th></th>
+    </tr>
+    {% for job in jobs %}
+    <tr>
+        <td>{{ job.company }}</td>
+        <td>{{ job.role }}</td>
+        <td>{{ job.location }}</td>
+        <td>{{ job.posted_date }}</td>
+        <td><a href="{{ job.link }}" target="_blank">🔗 Apply</a></td>
+        <td>
+            <div class="actions">
+                <a href="/jobs/{{ job.id }}/tailor" class="btn btn-secondary">🎯 Tailor Resume</a>
+            </div>
+        </td>
+        <td>
+            <div class="actions">
+                <form action="/applications/from-listing/{{ job.id }}" method="post">
+                    <button type="submit" class="btn btn-success">✅ Mark as Applied</button>
+                </form>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Career Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}?v=9">
+    <script>
+        (function() {
+            const theme = localStorage.getItem("theme") || "light";
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+</head>
+<body>
+    <nav>
+        <span class="brand">Career Tracker</span>
+        <a href="/" class="{% if active == 'home' %}active{% endif %}">🏠 Home</a>
+        <a href="/applications" class="{% if active == 'applications' %}active{% endif %}">📌 Track your applications</a>
+        <a href="/jobs" class="{% if active == 'jobs' %}active{% endif %}">💼 Apply for more jobs</a>
+        <a href="/resume" class="{% if active == 'resume' %}active{% endif %}">📄 Resume</a>
+        <a href="/profile" class="{% if active == 'profile' %}active{% endif %}">👤 Profile</a>
+        <form class="search-form" action="/jobs" method="get">
+            <input type="text" name="q" placeholder="Search job listings..." value="{{ query or '' }}">
+            <button type="submit">🔍 Search</button>
+        </form>
+        <button id="theme-toggle" class="theme-toggle" type="button">🌙</button>
+    </nav>
+    {% if active == 'applications' or active == 'interviews' %}
+    <div class="subnav">
+        <a href="/applications" class="{% if active == 'applications' %}active{% endif %}">Applications</a>
+        <a href="/interviews" class="{% if active == 'interviews' %}active{% endif %}">Interviews</a>
+    </div>
+    {% endif %}
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        const themeToggle = document.getElementById("theme-toggle");
+        const html = document.documentElement;
+
+        function updateIcon() {
+            themeToggle.textContent = html.getAttribute("data-theme") === "dark" ? "☀️" : "🌙";
+        }
+
+        themeToggle.addEventListener("click", function() {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("theme", next);
+            updateIcon();
+        });
+
+        updateIcon();
+    </script>
+</body>
+</html>
